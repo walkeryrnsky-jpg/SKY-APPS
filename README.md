@@ -6,7 +6,7 @@ Official shared brand identity for applications created under SKY APPS.
 
 ## Official logo
 
-Upload the approved logo image to `assets/sky-apps-logo.png`.
+The approved master logo is stored at [`assets/sky-apps-logo.png`](assets/sky-apps-logo.png).
 
 ## Brand usage
 - Use the official SKY APPS logo consistently across apps.
@@ -15,4 +15,4 @@ Upload the approved logo image to `assets/sky-apps-logo.png`.
 - Use the logo for app icons, splash screens, websites, and About sections where appropriate.
 
 ## Assets
-- `assets/sky-apps-logo.png` — official master logo (to be uploaded).
+- `assets/sky-apps-logo.png` — official master logo.
