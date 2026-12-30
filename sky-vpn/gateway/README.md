@@ -113,3 +113,27 @@ The HMAC secret is shared by the one gateway and its Cloudflare endpoint. Use a 
 The ingestion endpoint records usage and queues a revoke command in Supabase. It does not yet poll or execute that command on the gateway. Quota and expiry detection are therefore recorded, but a live peer is not automatically disconnected by Stage 11. A separate authenticated command-polling worker is still required.
 
 The endpoint depends on the Stage 9 SQL migration being applied, the Cloudflare Pages Function being deployed, and the four server-side environment variables being configured. None of those external deployment steps is completed merely by committing these files. Do not send real customer traffic until the full path is tested end-to-end.
+
+
+## Stage 12: authenticated remote revoke commands
+
+The Cloudflare Pages Function `/api/gateway/commands` uses the same gateway HMAC authentication as the usage endpoint. The gateway can request pending commands with `{"action":"poll"}`, and then acknowledge a completed revoke with `{"action":"complete","command_id":"..."}`. Failed local execution can be returned to the pending queue with `{"action":"retry","command_id":"..."}`.
+
+The endpoint selects only commands assigned to the authenticated gateway and claims each command by changing `pending` to `processing` with a conditional update. Only the process that successfully claims the row receives it. The endpoint never accepts a client-supplied gateway ID as authority; it uses the ID authenticated by the HMAC header.
+
+The local worker invokes the root-only `sky-vpn-peer revoke` command. Peer revocation is idempotent for a retry after the peer has already been removed, which protects the case where the WireGuard change succeeded but the HTTPS acknowledgement failed.
+
+The gateway environment file now also needs:
+- `SKY_COMMANDS_URL=https://YOUR_PAGES_DOMAIN/api/gateway/commands`
+
+It uses the same `SKY_GATEWAY_ID` and `SKY_GATEWAY_HMAC_SECRET` as usage delivery. The bootstrap script installs the worker and its systemd timer but does not enable the timer automatically. After the SQL migration is applied, the Pages Functions are deployed, the gateway row and device assignments are correct, and the root-only environment file is configured, enable it:
+
+```bash
+sudo systemctl enable --now sky-vpn-command-worker.timer
+sudo systemctl list-timers sky-vpn-command-worker.timer
+sudo journalctl -u sky-vpn-command-worker.service -n 50 --no-pager
+```
+
+A completed command means the peer manager confirmed that the peer is absent from the active WireGuard configuration. It is not a guarantee that all packets already in flight have vanished. Failed commands are returned to pending when possible and retried on the next poll. Investigate persistent failures rather than leaving a device indefinitely connected.
+
+Do not enable this timer on a production gateway until the full signed request path has been tested against the intended Supabase project and Cloudflare deployment.
