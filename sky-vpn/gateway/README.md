@@ -4,7 +4,7 @@ The gateway bootstrap installs WireGuard. The peer manager in this directory add
 
 ## Install on the VPS
 
-After installing and starting `wg0`, copy `sky-vpn-peer.py` to the VPS and run:
+When `bootstrap-wireguard.sh` and `sky-vpn-peer.py` are in the same directory on the VPS, the bootstrap installs the peer manager automatically at `/usr/local/sbin/sky-vpn-peer`. If you installed only the bootstrap script, copy the peer manager separately with:
 
 ```bash
 sudo install -o root -g root -m 700 sky-vpn-peer.py /usr/local/sbin/sky-vpn-peer
