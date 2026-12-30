@@ -57,7 +57,7 @@ class MainActivity : Activity() {
         root.addView(gatewayHeading, matchWidth())
 
         val gatewayStatus = TextView(this).apply {
-            text = "WESTERN ZAMBIA • KALABO TEST TARGET\\n\\nStatus: NOT CONFIGURED\\n\\nNo VPN gateway is currently available, so there are no servers to select yet. This app will not pretend a server is connected.\\n\\nPlanned field checks: Airtel and MTN in Kalabo. Other regions in Zambia will be checked before nationwide launch."
+            text = "WESTERN ZAMBIA • KALABO TEST TARGET\n\nStatus: NOT CONFIGURED\n\nNo VPN gateway is currently available, so there are no servers to select yet. This app will not pretend a server is connected.\n\nPlanned field checks: Airtel and MTN in Kalabo. Other regions in Zambia will be checked before nationwide launch."
             textSize = 14f
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
@@ -78,9 +78,9 @@ class MainActivity : Activity() {
                         val serverLines = if (result.gateways.isEmpty()) {
                             "No available servers listed."
                         } else {
-                            result.gateways.joinToString("\\n")
+                            result.gateways.joinToString("\n")
                         }
-                        gatewayStatus.text = "Registry status: ${result.status.uppercase()}\\n\\n${result.message}\\n\\n$serverLines\\n\\nA registry health result is not yet proof of a complete working VPN tunnel."
+                        gatewayStatus.text = "Registry status: ${result.status.uppercase()}\n\n${result.message}\n\n$serverLines\n\nA registry health result is not yet proof of a complete working VPN tunnel."
                         isEnabled = true
                         text = "Refresh server availability"
                     }
