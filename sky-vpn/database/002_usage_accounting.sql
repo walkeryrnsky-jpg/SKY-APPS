@@ -118,15 +118,6 @@ begin
     raise exception 'Gateway observation timestamp is outside the accepted window';
   end if;
 
-  if exists (
-    select 1 from public.sky_vpn_usage_events e
-    where e.gateway_event_id = p_event_id
-  ) then
-    return query select false, true, 0::bigint, 0::bigint,
-      null::bigint, null::text, false;
-    return;
-  end if;
-
   select * into v_device
     from public.sky_vpn_devices
     where id = p_device_id
@@ -134,6 +125,15 @@ begin
 
   if not found or v_device.status <> 'active' or v_device.entitlement_id is null then
     raise exception 'Device is not active or has no linked entitlement';
+  end if;
+
+  if exists (
+    select 1 from public.sky_vpn_usage_events e
+    where e.gateway_event_id = p_event_id
+  ) then
+    return query select false, true, 0::bigint, 0::bigint,
+      null::bigint, null::text, false;
+    return;
   end if;
 
   select * into v_entitlement
