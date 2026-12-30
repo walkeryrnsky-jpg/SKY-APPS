@@ -69,29 +69,20 @@ export async function onRequestPost({ request, env }) {
 
   try {
     if (body.action === "poll") {
-      const selected = await backend(env,
-        "/rest/v1/sky_vpn_gateway_commands?gateway_id=eq." + encodeURIComponent(gatewayId) +
-        "&status=eq.pending&command_type=eq.revoke_peer&select=id,device_id,command_type,reason,created_at&order=created_at.asc&limit=20",
-        { method: "GET" });
-      if (!selected.ok) return reply(503, { ok: false, code: "COMMAND_STORE_UNAVAILABLE" });
-      const commands = await selected.json();
-      if (!Array.isArray(commands)) return reply(502, { ok: false, code: "INVALID_COMMAND_STORE_RESPONSE" });
-      const claimed = [];
-      for (const command of commands) {
-        if (!isUuid(command.id) || !isUuid(command.device_id) || command.command_type !== "revoke_peer") continue;
-        const claim = await backend(env,
-          "/rest/v1/sky_vpn_gateway_commands?id=eq." + encodeURIComponent(command.id) +
-          "&gateway_id=eq." + encodeURIComponent(gatewayId) + "&status=eq.pending&select=id",
-          { method: "PATCH", headers: { "Prefer": "return=representation" },
-            body: JSON.stringify({ status: "processing" }) });
-        if (!claim.ok) return reply(503, { ok: false, code: "COMMAND_CLAIM_FAILED" });
-        const rows = await claim.json();
-        if (Array.isArray(rows) && rows.length === 1) {
-          claimed.push({ id: command.id, device_id: command.device_id,
-            command_type: command.command_type, reason: command.reason });
-        }
-      }
-      return reply(200, { ok: true, commands: claimed });
+      const claim = await backend(env, "/rest/v1/rpc/sky_vpn_claim_gateway_commands", {
+        method: "POST",
+        body: JSON.stringify({ p_gateway_id: gatewayId, p_limit: 20 })
+      });
+      if (!claim.ok) return reply(503, { ok: false, code: "COMMAND_CLAIM_FAILED" });
+      const rows = await claim.json();
+      if (!Array.isArray(rows)) return reply(502, { ok: false, code: "INVALID_COMMAND_STORE_RESPONSE" });
+      const commands = rows.filter(command =>
+        isUuid(command.id) && isUuid(command.device_id) && command.command_type === "revoke_peer"
+      ).map(command => ({
+        id: command.id, device_id: command.device_id,
+        command_type: command.command_type, reason: command.reason
+      }));
+      return reply(200, { ok: true, commands });
     }
 
     if (body.action === "complete" || body.action === "retry") {
@@ -101,7 +92,7 @@ export async function onRequestPost({ request, env }) {
         "/rest/v1/sky_vpn_gateway_commands?id=eq." + encodeURIComponent(body.command_id) +
         "&gateway_id=eq." + encodeURIComponent(gatewayId) + "&status=eq.processing&select=id,status",
         { method: "PATCH", headers: { "Prefer": "return=representation" },
-          body: JSON.stringify({ status, completed_at: status === "completed" ? new Date().toISOString() : null }) });
+          body: JSON.stringify({ status, completed_at: status === "completed" ? new Date().toISOString() : null, claimed_at: null }) });
       if (!patch.ok) return reply(503, { ok: false, code: "COMMAND_UPDATE_FAILED" });
       const rows = await patch.json();
       if (!Array.isArray(rows) || rows.length !== 1) return reply(409, { ok: false, code: "COMMAND_NOT_CLAIMED" });
