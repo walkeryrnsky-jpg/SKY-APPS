@@ -20,6 +20,7 @@ Cloudflare Pages hosts the web portal and API endpoints; it does not carry users
 
 ## Test endpoints
 - GET /api/health
+- GET /api/gateways (returns no available gateways until the operator configures `SKY_VPN_GATEWAY_CODE` and an HTTPS `SKY_VPN_GATEWAY_HEALTH_URL` in Cloudflare Pages)
 - GET /api/plans
 - POST /api/vpn/session (expected 503 until gateway integration)
 
@@ -30,3 +31,10 @@ Cloudflare Pages hosts the web portal and API endpoints; it does not carry users
 - Johannesburg is only a candidate gateway location, not a confirmed best route. Compare latency, packet loss, throughput, and evening congestion from Kalabo against other available hosting locations before selecting production.
 - Design the control plane so additional regional gateways can be added later and users can be assigned to the healthiest reachable gateway.
 - A single gateway can be reachable nationwide, but actual speed and reliability depend on each carrier's backhaul and routing. Do not promise identical speed everywhere.
+
+## Gateway health registry (test foundation)
+- `GET /api/gateways` is a read-only endpoint. It never returns WireGuard keys or secrets.
+- With no gateway environment variables, it explicitly returns `not_configured` and an empty gateway list.
+- When configured, it checks the operator-supplied HTTPS health URL with a four-second timeout. The upstream must return JSON with `status: "online"` and `wireguard_ready: true` before the gateway is marked available.
+- A successful health response is not proof that client provisioning, DNS, routing, IPv6 leak protection, quota enforcement, or carrier performance work. Those require separate end-to-end tests.
+- Do not set these environment variables until a real gateway health endpoint exists and has been secured. No gateway is currently configured.
