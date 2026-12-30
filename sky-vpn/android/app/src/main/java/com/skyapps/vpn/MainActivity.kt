@@ -62,6 +62,36 @@ class MainActivity : Activity() {
         }
         root.addView(refreshNetworkButton, matchWidth())
 
+        val qualityResult = TextView(this).apply {
+            text = "Connection quality: not tested yet. The test uses five small HTTPS requests."
+            textSize = 13f
+            setTextColor(0xFFB8D8E8.toInt())
+            gravity = Gravity.CENTER
+            setPadding(12, 16, 12, 12)
+        }
+        root.addView(qualityResult, matchWidth())
+
+        val testButton = Button(this).apply {
+            text = "Run connection quality test"
+            setOnClickListener {
+                isEnabled = false
+                text = "Testing..."
+                qualityResult.text = "Testing your current connection. Please wait..."
+                Thread {
+                    val result = NetworkQualityTester.run()
+                    runOnUiThread {
+                        val average = result.averageMs?.let { "${it} ms" } ?: "Unavailable"
+                        val minimum = result.minimumMs?.let { "${it} ms" } ?: "—"
+                        val maximum = result.maximumMs?.let { "${it} ms" } ?: "—"
+                        qualityResult.text = "Successful requests: ${result.successful}/${result.total}\nAverage response: $average\nFastest: $minimum • Slowest: $maximum\n${result.message}\n\nThis is a baseline test to Cloudflare, not a VPN speed test."
+                        isEnabled = true
+                        text = "Run connection quality test"
+                    }
+                }.start()
+            }
+        }
+        root.addView(testButton, matchWidth())
+
         val permissionButton = Button(this).apply {
             text = "Review Android VPN permission"
             setOnClickListener { requestVpnPermission() }
