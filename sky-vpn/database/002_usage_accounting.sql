@@ -25,6 +25,9 @@ create table if not exists public.sky_vpn_usage_cursors (
 );
 
 alter table public.sky_vpn_usage_events
+  drop constraint if exists sky_vpn_usage_events_device_id_observed_at_key;
+
+alter table public.sky_vpn_usage_events
   add column if not exists gateway_event_id uuid,
   add column if not exists counter_sequence bigint,
   add column if not exists gateway_rx_total_bytes bigint,
@@ -141,6 +144,9 @@ begin
   if not found then
     raise exception 'Device entitlement was not found';
   end if;
+  if v_entitlement.status <> 'active' then
+    raise exception 'Device entitlement is not active';
+  end if;
 
   select * into v_cursor
     from public.sky_vpn_usage_cursors
@@ -188,9 +194,9 @@ begin
     updated_at = now();
 
   v_new_used := least(
-    v_entitlement.quota_bytes,
-    v_entitlement.used_bytes + v_rx_delta + v_tx_delta
-  );
+    v_entitlement.quota_bytes::numeric,
+    v_entitlement.used_bytes::numeric + v_rx_delta::numeric + v_tx_delta::numeric
+  )::bigint;
   v_new_status := v_entitlement.status;
 
   if v_entitlement.status = 'active' and v_entitlement.expires_at <= now() then
