@@ -47,6 +47,21 @@ class MainActivity : Activity() {
         }
         root.addView(status, matchWidth())
 
+        val networkStatus = TextView(this).apply {
+            text = NetworkStatus.describe(this@MainActivity)
+            textSize = 13f
+            setTextColor(0xFFB8D8E8.toInt())
+            gravity = Gravity.CENTER
+            setPadding(12, 20, 12, 12)
+        }
+        root.addView(networkStatus, matchWidth())
+
+        val refreshNetworkButton = Button(this).apply {
+            text = "Check my current connection"
+            setOnClickListener { networkStatus.text = NetworkStatus.describe(this@MainActivity) }
+        }
+        root.addView(refreshNetworkButton, matchWidth())
+
         val permissionButton = Button(this).apply {
             text = "Review Android VPN permission"
             setOnClickListener { requestVpnPermission() }
