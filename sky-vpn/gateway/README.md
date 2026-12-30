@@ -145,4 +145,4 @@ Apply `database/003_gateway_command_leases.sql` after migrations 001 and 002. It
 
 If a gateway crashes after claiming a command, the command becomes eligible for a new claim after its five-minute lease expires. Successful completion and explicit retry clear the lease. This reduces the chance of a command remaining stuck forever in `processing`.
 
-The migration has not been applied to a Supabase project. The available connected Supabase accounts currently show projects named ZEDWESTMUSIC and SKY-MUSE-AI; neither has been identified as the dedicated SKY VPN database. Do not apply these migrations to either project without explicitly confirming the intended target. A dedicated SKY VPN Supabase project should be selected or created first.
+The dedicated Supabase project `SKY-VPN` now exists and is healthy in `eu-west-1`. Migrations 001–004 have been applied and verified there (project ref `ioolwrukacxerdrqpgle`). Keep all SKY VPN customer data in this dedicated project; do not use ZEDWESTMUSIC or SKY-MUSE-AI. The Kalabo test gateway row exists but still has no VPS endpoint, port, or WireGuard public key. The VPS and live tunnel are not yet deployed.
