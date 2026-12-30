@@ -1,0 +1,11 @@
+[Unit]
+Description=Run SKY VPN usage sender every 15 seconds
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=15s
+AccuracySec=2s
+Unit=sky-vpn-usage-sender.service
+
+[Install]
+WantedBy=timers.target
