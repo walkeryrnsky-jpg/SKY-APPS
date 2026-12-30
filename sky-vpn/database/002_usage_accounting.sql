@@ -75,8 +75,11 @@ grant select, update on public.sky_vpn_devices, public.sky_vpn_entitlements to s
 -- Invoked only by a trusted gateway-ingestion service using the service_role.
 -- The caller must authenticate the gateway before calling this database routine.
 -- All deltas, idempotency checks, quota updates and revoke enqueueing are atomic.
-create or replace function public.sky_vpn_record_gateway_usage(
+drop function if exists public.sky_vpn_record_gateway_usage(uuid, uuid, bigint, bigint, bigint, timestamptz);
+
+create function public.sky_vpn_record_gateway_usage(
   p_event_id uuid,
+  p_gateway_id uuid,
   p_device_id uuid,
   p_sequence bigint,
   p_rx_total_bytes bigint,
@@ -106,7 +109,7 @@ declare
   v_new_status text;
   v_revoke boolean := false;
 begin
-  if p_event_id is null or p_device_id is null or p_sequence is null
+  if p_event_id is null or p_gateway_id is null or p_device_id is null or p_sequence is null
      or p_sequence < 1 or p_rx_total_bytes is null or p_rx_total_bytes < 0
      or p_tx_total_bytes is null or p_tx_total_bytes < 0
      or p_observed_at is null then
@@ -123,8 +126,9 @@ begin
     where id = p_device_id
     for update;
 
-  if not found or v_device.status <> 'active' or v_device.entitlement_id is null then
-    raise exception 'Device is not active or has no linked entitlement';
+  if not found or v_device.status <> 'active' or v_device.entitlement_id is null
+     or v_device.gateway_id <> p_gateway_id then
+    raise exception 'Device is not active on this gateway or has no linked entitlement';
   end if;
 
   if exists (
@@ -230,12 +234,12 @@ end;
 $$;
 
 revoke all on function public.sky_vpn_record_gateway_usage(
-  uuid, uuid, bigint, bigint, bigint, timestamptz
+  uuid, uuid, uuid, bigint, bigint, bigint, timestamptz
 ) from public, anon, authenticated;
 grant execute on function public.sky_vpn_record_gateway_usage(
-  uuid, uuid, bigint, bigint, bigint, timestamptz
+  uuid, uuid, uuid, bigint, bigint, bigint, timestamptz
 ) to service_role;
 
 comment on function public.sky_vpn_record_gateway_usage(
-  uuid, uuid, bigint, bigint, bigint, timestamptz
+  uuid, uuid, uuid, bigint, bigint, bigint, timestamptz
 ) is 'Trusted gateway-only cumulative WireGuard counter ingestion; caller must authenticate gateway identity before invocation.';
