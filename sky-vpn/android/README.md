@@ -7,6 +7,7 @@ This is the native Android client foundation for SKY VPN.
 - Kotlin Android application shell.
 - Free, read-only network diagnostics that automatically identify mobile data, Wi-Fi, Ethernet, connectivity validation, and whether Android reports the active connection as metered.
 - No bundle balance, SIM subscription, or mobile-data plan details are requested or read.
+- A lightweight five-request HTTPS baseline test reports success rate and response-time range without downloading large test files or reading bundle balances. It is a Cloudflare endpoint check, not a VPN throughput measurement.
 - Official WireGuard Android tunnel library is included.
 - `WireGuardTunnelController` parses a server-issued WireGuard configuration and asks the official userspace backend to connect or disconnect.
 - Android VPN consent must be granted before connecting.
