@@ -92,6 +92,18 @@ if [[ -f "${SCRIPT_DIR}/sky-vpn-usage-sender.py" && -f "${SCRIPT_DIR}/sky-vpn-us
 else
   echo "Usage sender files not found beside bootstrap script; install them separately."
 fi
+
+# Install the command worker and timer, but never enable remote revocation until
+# the backend migration, gateway identity and HMAC secrets are configured.
+if [[ -f "${SCRIPT_DIR}/sky-vpn-command-worker.py" && -f "${SCRIPT_DIR}/sky-vpn-command-worker.service" && -f "${SCRIPT_DIR}/sky-vpn-command-worker.timer" ]]; then
+  install -o root -g root -m 700 "${SCRIPT_DIR}/sky-vpn-command-worker.py" /usr/local/sbin/sky-vpn-command-worker.py
+  install -o root -g root -m 644 "${SCRIPT_DIR}/sky-vpn-command-worker.service" /etc/systemd/system/sky-vpn-command-worker.service
+  install -o root -g root -m 644 "${SCRIPT_DIR}/sky-vpn-command-worker.timer" /etc/systemd/system/sky-vpn-command-worker.timer
+  systemctl daemon-reload
+  echo "Installed gateway command worker. Configure gateway.env before enabling its timer."
+else
+  echo "Command worker files not found beside bootstrap script; install them separately."
+fi
 echo
 echo "SKY VPN WireGuard interface is installed and started."
 echo "Public key: ${SERVER_PUBLIC_KEY}"
