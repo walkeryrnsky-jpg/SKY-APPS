@@ -228,7 +228,12 @@ def revoke_peer(device_id):
     state = load_state()
     item = state.get(device_id)
     if not item:
-        fail("No peer exists for that device ID.")
+        # A retry may arrive after the peer was removed but before the remote
+        # command acknowledgement succeeded. Treat that state as idempotently
+        # revoked; do not touch unrelated peers.
+        print(json.dumps({"ok": True, "revoked": True,
+                          "device_id": device_id, "already_absent": True}))
+        return
     public_key = item.get("public_key")
     old_text = CONFIG.read_text()
     lines = old_text.splitlines()
