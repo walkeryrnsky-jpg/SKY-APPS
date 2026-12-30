@@ -1,0 +1,27 @@
+[Unit]
+Description=SKY VPN authenticated usage event sender
+After=network-online.target sky-vpn-usage-agent.service
+Wants=network-online.target
+Requires=sky-vpn-usage-agent.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+EnvironmentFile=/etc/sky-vpn/gateway.env
+ExecStart=/usr/bin/python3 /usr/local/sbin/sky-vpn-usage-sender.py
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/sky-vpn /run/lock
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target
