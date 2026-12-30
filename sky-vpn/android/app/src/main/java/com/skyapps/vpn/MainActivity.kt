@@ -1,0 +1,98 @@
+package com.skyapps.vpn
+
+import android.app.Activity
+import android.content.Intent
+import android.net.VpnService
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+class MainActivity : Activity() {
+    private lateinit var status: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(28, 56, 28, 28)
+            setBackgroundColor(0xFF071326.toInt())
+        }
+
+        val brand = TextView(this).apply {
+            text = "♛ SKY VPN"
+            textSize = 30f
+            setTextColor(0xFF55D9FF.toInt())
+            gravity = Gravity.CENTER
+        }
+        root.addView(brand, matchWidth())
+
+        val tagline = TextView(this).apply {
+            text = "A SKY APPS service"
+            textSize = 14f
+            setTextColor(0xFFB8D8E8.toInt())
+            gravity = Gravity.CENTER
+        }
+        root.addView(tagline, matchWidth())
+
+        status = TextView(this).apply {
+            text = "TEST MODE\nVPN gateway not connected yet. No internet traffic is being routed through SKY VPN."
+            textSize = 16f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(8, 48, 8, 32)
+        }
+        root.addView(status, matchWidth())
+
+        val permissionButton = Button(this).apply {
+            text = "Review Android VPN permission"
+            setOnClickListener { requestVpnPermission() }
+        }
+        root.addView(permissionButton, matchWidth())
+
+        val note = TextView(this).apply {
+            text = "Payments disabled • Demo only\nAirtel and MTN compatibility will be tested from Kalabo before launch."
+            textSize = 12f
+            setTextColor(0xFF9DB4C8.toInt())
+            gravity = Gravity.CENTER
+            setPadding(8, 24, 8, 8)
+        }
+        root.addView(note, matchWidth())
+
+        setContentView(root)
+    }
+
+    private fun requestVpnPermission() {
+        val intent = VpnService.prepare(this)
+        if (intent == null) {
+            status.text = "Android VPN permission is already granted. SKY VPN still needs its real gateway and secure tunnel integration."
+        } else {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, VPN_PERMISSION_REQUEST)
+        }
+    }
+
+    @Deprecated("Android callback kept for broad API compatibility")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == VPN_PERMISSION_REQUEST) {
+            status.text = if (resultCode == RESULT_OK) {
+                "Permission granted. Test mode remains active until the real gateway is connected."
+            } else {
+                "VPN permission was not granted. You can review it again when ready."
+            }
+        }
+    }
+
+    private fun matchWidth() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT,
+        LinearLayout.LayoutParams.WRAP_CONTENT
+    )
+
+    companion object {
+        private const val VPN_PERMISSION_REQUEST = 701
+    }
+}
