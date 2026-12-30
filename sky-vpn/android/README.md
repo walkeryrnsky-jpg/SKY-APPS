@@ -14,6 +14,8 @@ This is the native Android client foundation for SKY VPN.
 - Official WireGuard Android tunnel library is included.
 - `WireGuardTunnelController` parses a server-issued WireGuard configuration and asks the official userspace backend to connect or disconnect.
 - Android VPN consent must be granted before connecting.
+
+- A pure `GatewaySelector` policy ranks only registry candidates marked online and only when at least three valid latency samples are supplied. It uses median latency, rejects invalid/out-of-range samples, and returns an explicit unavailable reason instead of guessing. This is selection logic only: live per-gateway probing and UI integration wait until the registry can safely provide probe targets and a real gateway exists.
 - Payments remain disabled.
 - No production gateway, authenticated config endpoint, or usage enforcement is connected yet.
 
