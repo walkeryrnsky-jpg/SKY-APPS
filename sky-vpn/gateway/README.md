@@ -137,3 +137,12 @@ sudo journalctl -u sky-vpn-command-worker.service -n 50 --no-pager
 A completed command means the peer manager confirmed that the peer is absent from the active WireGuard configuration. It is not a guarantee that all packets already in flight have vanished. Failed commands are returned to pending when possible and retried on the next poll. Investigate persistent failures rather than leaving a device indefinitely connected.
 
 Do not enable this timer on a production gateway until the full signed request path has been tested against the intended Supabase project and Cloudflare deployment.
+
+
+## Stage 13: command leases and crash recovery
+
+Apply `database/003_gateway_command_leases.sql` after migrations 001 and 002. It adds a five-minute processing lease and an attempt counter to gateway commands. The command endpoint now claims work through the database function `sky_vpn_claim_gateway_commands`, which uses row locks with `SKIP LOCKED` so two pollers cannot claim the same command concurrently.
+
+If a gateway crashes after claiming a command, the command becomes eligible for a new claim after its five-minute lease expires. Successful completion and explicit retry clear the lease. This reduces the chance of a command remaining stuck forever in `processing`.
+
+The migration has not been applied to a Supabase project. The available connected Supabase accounts currently show projects named ZEDWESTMUSIC and SKY-MUSE-AI; neither has been identified as the dedicated SKY VPN database. Do not apply these migrations to either project without explicitly confirming the intended target. A dedicated SKY VPN Supabase project should be selected or created first.
