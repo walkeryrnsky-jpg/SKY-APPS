@@ -1,0 +1,11 @@
+[Unit]
+Description=Poll SKY VPN revoke commands every 15 seconds
+
+[Timer]
+OnBootSec=25s
+OnUnitActiveSec=15s
+AccuracySec=2s
+Unit=sky-vpn-command-worker.service
+
+[Install]
+WantedBy=timers.target
