@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
@@ -15,12 +16,20 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        val scrollView = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setBackgroundColor(0xFF071326.toInt())
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(28, 56, 28, 28)
-            setBackgroundColor(0xFF071326.toInt())
+            setPadding(24, 28, 24, 28)
         }
+        scrollView.addView(root, ScrollView.LayoutParams(
+            ScrollView.LayoutParams.MATCH_PARENT,
+            ScrollView.LayoutParams.WRAP_CONTENT
+        ))
 
         val brand = TextView(this).apply {
             text = "♛ SKY VPN"
@@ -107,7 +116,7 @@ class MainActivity : Activity() {
         }
         root.addView(note, matchWidth())
 
-        setContentView(root)
+        setContentView(scrollView)
     }
 
     private fun requestVpnPermission() {
