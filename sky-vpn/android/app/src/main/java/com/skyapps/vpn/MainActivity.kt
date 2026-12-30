@@ -47,6 +47,25 @@ class MainActivity : Activity() {
         }
         root.addView(tagline, matchWidth())
 
+        val gatewayHeading = TextView(this).apply {
+            text = "SERVER AVAILABILITY"
+            textSize = 14f
+            setTextColor(0xFF55D9FF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(8, 30, 8, 8)
+        }
+        root.addView(gatewayHeading, matchWidth())
+
+        val gatewayStatus = TextView(this).apply {
+            text = "WESTERN ZAMBIA • KALABO TEST TARGET\\n\\nStatus: NOT CONFIGURED\\n\\nNo VPN gateway is currently available, so there are no servers to select yet. This app will not pretend a server is connected.\\n\\nPlanned field checks: Airtel and MTN in Kalabo. Other regions in Zambia will be checked before nationwide launch."
+            textSize = 14f
+            setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+            setPadding(16, 16, 16, 20)
+            setBackgroundColor(0xFF10243B.toInt())
+        }
+        root.addView(gatewayStatus, matchWidth())
+
         status = TextView(this).apply {
             text = "TEST MODE\nVPN gateway not connected yet. No internet traffic is being routed through SKY VPN."
             textSize = 16f
