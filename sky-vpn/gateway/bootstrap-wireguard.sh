@@ -62,6 +62,20 @@ if [[ -f "${SCRIPT_DIR}/sky-vpn-peer.py" ]]; then
 else
   echo "Peer manager not found beside bootstrap script; install gateway/sky-vpn-peer.py separately."
 fi
+
+# Install the local usage collector and systemd unit when both are shipped beside
+# this bootstrap script. It only records counters locally; it does not send data
+# to the control plane or enforce remote quota commands yet.
+if [[ -f "${SCRIPT_DIR}/sky-vpn-usage-agent.py" && -f "${SCRIPT_DIR}/sky-vpn-usage-agent.service" ]]; then
+  install -o root -g root -m 700 "${SCRIPT_DIR}/sky-vpn-usage-agent.py" /usr/local/sbin/sky-vpn-usage-agent.py
+  install -o root -g root -m 644 "${SCRIPT_DIR}/sky-vpn-usage-agent.service" /etc/systemd/system/sky-vpn-usage-agent.service
+  install -d -o root -g root -m 700 /var/lib/sky-vpn
+  systemctl daemon-reload
+  systemctl enable --now sky-vpn-usage-agent.service
+  echo "Installed and started local usage collector."
+else
+  echo "Usage collector files not found beside bootstrap script; install them separately."
+fi
 echo
 echo "SKY VPN WireGuard interface is installed and started."
 echo "Public key: ${SERVER_PUBLIC_KEY}"
