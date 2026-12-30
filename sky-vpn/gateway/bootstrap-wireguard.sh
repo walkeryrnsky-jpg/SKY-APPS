@@ -22,7 +22,9 @@ if [[ ! "$WG_ENDPOINT" =~ ^[A-Za-z0-9.-]+$ ]]; then
 fi
 
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y wireguard-tools nftables
+DEBIAN_FRONTEND=noninteractive apt-get install -y wireguard-tools nftables python3
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
 WAN_IF="$(ip -4 route show default | awk 'NR==1 {print $5}')"
 if [[ -z "$WAN_IF" ]]; then echo "Could not detect the default network interface." >&2; exit 1; fi
@@ -52,6 +54,14 @@ EOF
 chmod 600 /etc/wireguard/wg0.conf
 
 systemctl enable --now wg-quick@wg0
+
+# Install the local, root-only peer manager when it is shipped beside this script.
+if [[ -f "${SCRIPT_DIR}/sky-vpn-peer.py" ]]; then
+  install -o root -g root -m 700 "${SCRIPT_DIR}/sky-vpn-peer.py" /usr/local/sbin/sky-vpn-peer
+  echo "Installed local peer manager: /usr/local/sbin/sky-vpn-peer"
+else
+  echo "Peer manager not found beside bootstrap script; install gateway/sky-vpn-peer.py separately."
+fi
 echo
 echo "SKY VPN WireGuard interface is installed and started."
 echo "Public key: ${SERVER_PUBLIC_KEY}"
