@@ -127,7 +127,7 @@ begin
     for update;
 
   if not found or v_device.status <> 'active' or v_device.entitlement_id is null
-     or v_device.gateway_id <> p_gateway_id then
+     or v_device.gateway_id is distinct from p_gateway_id then
     raise exception 'Device is not active on this gateway or has no linked entitlement';
   end if;
 
