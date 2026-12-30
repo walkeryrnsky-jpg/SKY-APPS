@@ -4,7 +4,7 @@ This is the native Android client foundation for SKY VPN.
 
 ## Current state
 
-- Kotlin Android application shell.
+- Kotlin Android application shell with a mobile-friendly vertically scrollable home screen so diagnostics and controls remain reachable on smaller phones.
 - Free, read-only network diagnostics that automatically identify mobile data, Wi-Fi, Ethernet, connectivity validation, and whether Android reports the active connection as metered.
 - No bundle balance, SIM subscription, or mobile-data plan details are requested or read.
 - A lightweight five-request HTTPS baseline test reports success rate and response-time range without downloading large test files or reading bundle balances. It is a Cloudflare endpoint check, not a VPN throughput measurement.
