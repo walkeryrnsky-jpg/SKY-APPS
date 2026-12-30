@@ -1,59 +1,66 @@
-# SKY VPN gateway — peer provisioning foundation
+# SKY VPN gateway — peer provisioning and usage collection
 
-The gateway bootstrap installs WireGuard. The peer manager in this directory adds and revokes individual client peers without ever receiving a client private key.
+## WireGuard gateway setup
 
-## Install on the VPS
-
-When `bootstrap-wireguard.sh` and `sky-vpn-peer.py` are in the same directory on the VPS, the bootstrap installs the peer manager automatically at `/usr/local/sbin/sky-vpn-peer`. If you installed only the bootstrap script, copy the peer manager separately with:
+The bootstrap installs WireGuard and, when shipped beside it, the local peer manager and usage collector. Run only on a fresh Ubuntu VPS you control, after reviewing the script and configuring the VPS provider firewall.
 
 ```bash
-sudo install -o root -g root -m 700 sky-vpn-peer.py /usr/local/sbin/sky-vpn-peer
+sudo WG_ENDPOINT=YOUR_VPS_PUBLIC_IP WG_PORT=51820 bash bootstrap-wireguard.sh
 ```
 
-Python 3, WireGuard tools and an already-running `wg0` interface are required.
+Allow the configured UDP port in the VPS provider firewall. Keep generated server keys private.
 
-## Client key ownership
+## Client key ownership and peer manager
 
 The Android device must generate its own WireGuard private/public key pair locally. Send only the public key to the trusted provisioning backend. The private key must never be sent to the gateway, Cloudflare, Supabase, GitHub, logs, or support chat.
 
-## Root-only commands
-
-Add a peer (the ID should be an opaque server-generated device ID, not a phone number):
+Root-only peer commands:
 
 ```bash
 sudo sky-vpn-peer add --device-id device_opaque_id --public-key CLIENT_PUBLIC_KEY
-```
-
-Example successful output:
-
-```json
-{"ok":true,"existing":false,"device_id":"device_opaque_id","peer_ip":"10.77.0.2"}
-```
-
-Repeat the same command to confirm an already provisioned device; it is idempotent. Reusing the ID with a different public key is rejected.
-
-List devices (private keys are never shown):
-
-```bash
 sudo sky-vpn-peer list
-```
-
-Revoke a device immediately:
-
-```bash
 sudo sky-vpn-peer revoke --device-id device_opaque_id
 ```
 
-## Safety and limitations
+The peer manager assigns an address from 10.77.0.0/24, updates wg0.conf, applies the peer change with wg syncconf, and keeps root-only metadata in /etc/wireguard/sky-vpn-peers.json. It is a local CLI, not an internet-facing API.
 
-- The manager is a local CLI, not a public HTTP service. Do not expose it directly to the internet.
-- Run as root on the gateway only. It uses a file lock to serialize changes.
-- It validates public keys, allocates unique addresses from `10.77.0.0/24`, updates `wg0.conf` atomically, and applies changes with `wg syncconf`.
-- Peer metadata is stored in `/etc/wireguard/sky-vpn-peers.json` with root-only permissions. It contains public keys and IPs, not private keys.
-- Back up `/etc/wireguard/wg0.conf` and peer state together. Do not manually edit peer sections while the manager is in use.
-- This does not yet authenticate customer entitlements, provide a remote management API, enforce data quotas, or issue client configs. Those remain server-side integration tasks.
-- Payments remain disabled. The only confirmed test offer remains K1 = 1 GB for 1 day.
+## Stage 10: local usage collector
 
-## Kalabo field-test gate
+The new sky-vpn-usage-agent.py reads wg show wg0 dump every 15 seconds and matches WireGuard public keys to the local peer registry. It maintains persistent per-device cumulative RX/TX totals and monotonically increasing sequence numbers. Each changed snapshot is written to a durable pending-event queue in:
 
-Before customer release, integrate this local manager behind an authenticated backend, then test actual handshakes, routing, DNS, IPv4/IPv6 leak protection, revocation, quota enforcement, and throughput on both Airtel and MTN in Kalabo.
+```text
+/var/lib/sky-vpn/usage-state.json
+```
+
+The file and lock are root-only. State writes are atomic. If WireGuard counters reset after a peer/interface restart, the collector starts a new raw-counter epoch while preserving the previously accumulated totals. It refuses to overwrite malformed state or silently accept a changed public key for an existing device ID.
+
+Useful local commands:
+
+```bash
+sudo systemctl status sky-vpn-usage-agent
+sudo systemctl restart sky-vpn-usage-agent
+sudo sky-vpn-usage-agent.py --once
+sudo sky-vpn-usage-agent.py --print-pending
+sudo sky-vpn-usage-agent.py --ack-event EVENT_UUID
+```
+
+Only acknowledge an event after a trusted sender has received a confirmed successful response from the authenticated control plane. Do not manually delete or edit the usage state file.
+
+## Important: this is collection, not remote enforcement
+
+Stage 10 is a local collector only. It does not send events over the internet, authenticate the gateway to Supabase, consume revoke commands, or disconnect a peer when a quota is reached. The pending queue will grow while reports are not being delivered. Do not enable this service for a production customer gateway until the authenticated sender, retry/acknowledgement flow, and gateway command worker are implemented and tested.
+
+The database ingestion routine expects event_id, device_id, sequence, cumulative rx_total_bytes, cumulative tx_total_bytes, and observed_at. The sender must authenticate the gateway independently before invoking the privileged database routine. Never place a Supabase service-role key or gateway secret in this script, Android app, browser code, or GitHub.
+
+## Operational limitations and release gates
+
+- If a peer is removed before its last counters are collected, its final unreported counters may be lost. The future revoke workflow must collect/flush final usage before deleting the peer.
+- If the peer registry is manually edited or a public key is replaced, stop the collector and reconcile its state deliberately; do not reset totals casually.
+- Back up /etc/wireguard/wg0.conf, /etc/wireguard/sky-vpn-peers.json, and /var/lib/sky-vpn/usage-state.json together.
+- The bootstrap's simple IPv4 NAT setup is not yet proof of production-ready IPv6 leak protection. DNS, IPv6 routing/firewall, gateway health checks, and reconnect behavior still require dedicated testing.
+- Payments remain disabled. Only K1 = 1 GB for 1 day is confirmed.
+- No VPS has been provisioned or tested as part of this repository change.
+
+## Kalabo / nationwide field tests
+
+Do not select a gateway based only on a Lusaka test. Measure latency, packet loss, sustained throughput, reconnect behavior, DNS and IPv4/IPv6 leak protection from Kalabo using both Airtel and MTN before selecting a production gateway.
