@@ -19,7 +19,7 @@ class WireGuardTunnelController(context: Context) {
     private val worker: ExecutorService = Executors.newSingleThreadExecutor()
 
     private val tunnel = object : Tunnel {
-        override fun getName(): String = "SKY VPN"
+        override fun getName(): String = "SKY-VPN"
         override fun onStateChange(newState: Tunnel.State) = Unit
     }
 
