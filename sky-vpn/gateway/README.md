@@ -1,38 +1,59 @@
-# SKY VPN gateway bootstrap
+# SKY VPN gateway — peer provisioning foundation
 
-This directory contains the first server-side setup step for a VPS that SKY APPS owns and controls.
+The gateway bootstrap installs WireGuard. The peer manager in this directory adds and revokes individual client peers without ever receiving a client private key.
 
-## Before running
-- Provision an Ubuntu 22.04 or 24.04 VPS with a public IPv4 address.
-- Confirm the hosting provider permits VPN traffic and provides enough monthly transfer.
-- Configure provider-side firewall access for the chosen UDP port (default 51820).
-- Make sure the VPS is reachable from Kalabo over both Airtel and MTN; do not assume a Johannesburg route is best.
-- SSH into the VPS as an administrator and review the script before running it.
+## Install on the VPS
 
-## Install WireGuard
-Copy this directory to the VPS, then run:
+After installing and starting `wg0`, copy `sky-vpn-peer.py` to the VPS and run:
 
 ```bash
-sudo WG_ENDPOINT=your-vps-public-ip-or-dns bash gateway/bootstrap-wireguard.sh
+sudo install -o root -g root -m 700 sky-vpn-peer.py /usr/local/sbin/sky-vpn-peer
 ```
 
-Optional port override:
+Python 3, WireGuard tools and an already-running `wg0` interface are required.
+
+## Client key ownership
+
+The Android device must generate its own WireGuard private/public key pair locally. Send only the public key to the trusted provisioning backend. The private key must never be sent to the gateway, Cloudflare, Supabase, GitHub, logs, or support chat.
+
+## Root-only commands
+
+Add a peer (the ID should be an opaque server-generated device ID, not a phone number):
 
 ```bash
-sudo WG_ENDPOINT=your-vps-public-ip-or-dns WG_PORT=51820 bash gateway/bootstrap-wireguard.sh
+sudo sky-vpn-peer add --device-id device_opaque_id --public-key CLIENT_PUBLIC_KEY
 ```
 
-The script installs WireGuard tools, enables IPv4/IPv6 forwarding, creates a private server key under /etc/wireguard, and starts wg0. It prints only the public key.
+Example successful output:
 
-## Not yet a customer-ready VPN
-This bootstrap does not create client peers, authenticate users, meter traffic per account, enforce package quotas, or issue Android configurations. Those are the next engineering tasks. Do not share server private keys or client configs in GitHub, screenshots, or chat.
+```json
+{"ok":true,"existing":false,"device_id":"device_opaque_id","peer_ip":"10.77.0.2"}
+```
 
-## Kalabo acceptance tests
-Before selecting this gateway for production, test from Kalabo on Airtel and MTN at morning, afternoon, and evening:
-- UDP reachability and successful WireGuard handshake
-- Round-trip latency and packet loss
-- Sustained download and upload throughput
-- Stability under a longer session
-- Data accounting accuracy at the gateway
+Repeat the same command to confirm an already provisioned device; it is idempotent. Reusing the ID with a different public key is rejected.
 
-A gateway may be reachable throughout Zambia but carrier routing and local coverage differ. Never promise identical speeds nationwide based only on a server location.
+List devices (private keys are never shown):
+
+```bash
+sudo sky-vpn-peer list
+```
+
+Revoke a device immediately:
+
+```bash
+sudo sky-vpn-peer revoke --device-id device_opaque_id
+```
+
+## Safety and limitations
+
+- The manager is a local CLI, not a public HTTP service. Do not expose it directly to the internet.
+- Run as root on the gateway only. It uses a file lock to serialize changes.
+- It validates public keys, allocates unique addresses from `10.77.0.0/24`, updates `wg0.conf` atomically, and applies changes with `wg syncconf`.
+- Peer metadata is stored in `/etc/wireguard/sky-vpn-peers.json` with root-only permissions. It contains public keys and IPs, not private keys.
+- Back up `/etc/wireguard/wg0.conf` and peer state together. Do not manually edit peer sections while the manager is in use.
+- This does not yet authenticate customer entitlements, provide a remote management API, enforce data quotas, or issue client configs. Those remain server-side integration tasks.
+- Payments remain disabled. The only confirmed test offer remains K1 = 1 GB for 1 day.
+
+## Kalabo field-test gate
+
+Before customer release, integrate this local manager behind an authenticated backend, then test actual handshakes, routing, DNS, IPv4/IPv6 leak protection, revocation, quota enforcement, and throughput on both Airtel and MTN in Kalabo.
