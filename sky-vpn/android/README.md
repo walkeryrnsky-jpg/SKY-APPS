@@ -1,24 +1,35 @@
-# SKY VPN Android client — Stage 5 foundation
+# SKY VPN Android client
 
-This folder starts the native Android client. It is deliberately a safe test shell: it can request Android VPN permission and display honest gateway status, but it does not establish a tunnel until the authenticated control plane and WireGuard gateway are ready.
+This is the native Android client foundation for SKY VPN.
 
-## Build
-Open this folder as an Android Studio project. Use a current stable Android Gradle Plugin and Kotlin version compatible with your Android Studio installation. The project targets Android 8.0+ (API 26+).
+## Current state
 
-## Current behavior
-- SKY VPN branded Android app shell.
-- Android VPN permission consent flow.
-- Test-mode messaging and connection status.
-- No payment collection.
-- No fake "connected" state.
-- No hardcoded server or private keys.
+- Kotlin Android application shell.
+- Official WireGuard Android tunnel library is included.
+- `WireGuardTunnelController` parses a server-issued WireGuard configuration and asks the official userspace backend to connect or disconnect.
+- Android VPN consent must be granted before connecting.
+- Payments remain disabled.
+- No production gateway, authenticated config endpoint, or usage enforcement is connected yet.
 
-## Not implemented yet
-A production tunnel requires adding the maintained WireGuard Android tunnel library, retrieving a per-device configuration from an authenticated backend, validating the signed/authorized entitlement, and securely applying/revoking the tunnel. Never embed server private keys or service-role credentials in the APK.
+## Security requirements
 
-## Next integration gates
-1. Provision a VPS gateway and verify WireGuard from Kalabo on Airtel and MTN.
-2. Build authenticated peer provisioning API and device registration.
-3. Add the WireGuard tunnel library and secure configuration lifecycle.
-4. Add gateway-side byte accounting and enforce quota/expiry.
-5. Test reconnect, roaming, DNS, IPv4/IPv6 leak protection and battery use.
+- A WireGuard config contains a client private key. Fetch it only after user authentication over HTTPS.
+- Never hardcode, commit, log, or send private keys to analytics.
+- Never connect using a sample or fabricated configuration.
+- The backend must create unique client keys/peers, enforce entitlement and expiry, and meter usage on the gateway. Do not trust usage totals reported only by the Android client.
+- The controller is an integration layer; it does not provision servers or issue credentials.
+
+## Build requirements
+
+- Android Gradle Plugin 8.7.3
+- Kotlin 2.0.21
+- JDK 17
+- Android SDK 35
+- Minimum Android API 26
+
+The official WireGuard tunnel library is consumed from Maven Central. Upstream documents embedding and Java desugaring:
+https://github.com/WireGuard/wireguard-android#embedding
+
+## Not yet tested
+
+No APK has been built or run on a physical phone in this workspace. Before a field test in Kalabo, connect the authenticated config API to a provisioned gateway, build and install a debug APK, then test separately on Airtel and MTN. Do not advertise a live VPN until routing, DNS, IPv4/IPv6 leak protection, reconnect behavior, and gateway accounting have passed.
