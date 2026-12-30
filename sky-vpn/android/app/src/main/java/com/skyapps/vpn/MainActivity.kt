@@ -66,6 +66,29 @@ class MainActivity : Activity() {
         }
         root.addView(gatewayStatus, matchWidth())
 
+        val refreshGatewayButton = Button(this).apply {
+            text = "Refresh server availability"
+            setOnClickListener {
+                isEnabled = false
+                text = "Checking servers..."
+                gatewayStatus.text = "Checking the SKY VPN gateway registry..."
+                Thread {
+                    val result = GatewayRegistryClient.check(BuildConfig.SKY_VPN_API_BASE_URL)
+                    runOnUiThread {
+                        val serverLines = if (result.gateways.isEmpty()) {
+                            "No available servers listed."
+                        } else {
+                            result.gateways.joinToString("\\n")
+                        }
+                        gatewayStatus.text = "Registry status: ${result.status.uppercase()}\\n\\n${result.message}\\n\\n$serverLines\\n\\nA registry health result is not yet proof of a complete working VPN tunnel."
+                        isEnabled = true
+                        text = "Refresh server availability"
+                    }
+                }.start()
+            }
+        }
+        root.addView(refreshGatewayButton, matchWidth())
+
         status = TextView(this).apply {
             text = "TEST MODE\nVPN gateway not connected yet. No internet traffic is being routed through SKY VPN."
             textSize = 16f
