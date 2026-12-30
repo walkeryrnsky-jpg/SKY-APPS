@@ -21,8 +21,20 @@ The gateway must report monotonically increasing cumulative RX/TX byte counters 
 ## Package policy
 Only K1 = 1 GB for 1 day is confirmed. Other K1–K100 package terms remain undefined and must not be activated.
 
+## Live database status — 30 December 2026
+A dedicated Supabase project named **SKY-VPN** is now created and healthy:
+- Project ref: `ioolwrukacxerdrqpgle`
+- Region: `eu-west-1` (Europe West / Ireland)
+- Database: PostgreSQL 17
+- Applied migrations: `001_sky_vpn_accounts_and_usage`, `002_usage_accounting`, `003_gateway_command_leases`, and `004_gateway_device_index`.
+- Seven `sky_vpn_*` tables are present with RLS enabled.
+- The initial Kalabo test gateway row exists as `zm-west-test`, but it has no public endpoint, port, or WireGuard public key yet.
+- No customer devices or entitlements have been created.
+
+The project is separate from ZEDWESTMUSIC. Do not use ZEDWESTMUSIC or SKY-MUSE-AI for SKY VPN customer records.
+
 ## Deployment status
-These migrations are repository files for review. They have not been applied to Supabase. No VPS, gateway agent, ingestion endpoint, live tunnel, or payment integration is deployed by this stage.
+The database schema is installed and verified. This does **not** mean a VPN gateway, authenticated peer-provisioning service, live tunnel, or payment integration is deployed. No VPS has been provisioned or tested as part of this stage.
 
 ## Kalabo / nationwide test gate
 Gateway choice must be based on actual latency, packet loss and throughput tests from Kalabo on Airtel and MTN—not on a Lusaka-only assumption. Validate DNS, IPv4/IPv6 leak protection, handshake, reconnect, quota enforcement and revocation before customer release.
