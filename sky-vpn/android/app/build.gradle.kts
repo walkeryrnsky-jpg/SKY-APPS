@@ -7,7 +7,11 @@ android {
     namespace = "com.skyapps.vpn"
     compileSdk = 35
 
+    buildFeatures { buildConfig = true }
+
     defaultConfig {
+        val vpnApiBaseUrl = providers.gradleProperty("SKY_VPN_API_BASE_URL").orNull ?: ""
+        buildConfigField("String", "SKY_VPN_API_BASE_URL", "\\"$vpnApiBaseUrl\\"")
         applicationId = "com.skyapps.vpn"
         minSdk = 26
         targetSdk = 35
