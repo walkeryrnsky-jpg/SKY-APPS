@@ -7,7 +7,7 @@
  *
  * Required Cloudflare Pages environment variables:
  *   SUPABASE_URL
- *   SUPABASE_ANON_KEY
+ *   SUPABASE_PUBLISHABLE_KEY (preferred) or SUPABASE_ANON_KEY (legacy)
  *
  * Do not put the Supabase service-role key or gateway private credentials here
  * until a reviewed server-side provisioning implementation is added.
@@ -34,7 +34,8 @@ function getBearerToken(request) {
 }
 
 async function authenticateWithSupabase(token, env) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) {
+  const apiKey = env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY;
+  if (!env.SUPABASE_URL || !apiKey) {
     return { ok: false, unavailable: true };
   }
 
@@ -49,7 +50,7 @@ async function authenticateWithSupabase(token, env) {
   const response = await fetch(new URL("/auth/v1/user", base), {
     method: "GET",
     headers: {
-      "apikey": env.SUPABASE_ANON_KEY,
+      "apikey": apiKey,
       "Authorization": `Bearer ${token}`,
       "Accept": "application/json"
     },
@@ -147,7 +148,6 @@ export async function onRequestPost({ request, env }) {
     ok: false,
     code: "VPN_PROVISIONER_NOT_CONFIGURED",
     authenticated: true,
-    user_id: auth.userId,
     device_label: label || "Android device",
     message: "Your account was verified, but SKY VPN connection provisioning is not ready yet. No tunnel has been created."
   });
