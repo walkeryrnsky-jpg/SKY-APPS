@@ -6,6 +6,8 @@ This is the native Android client foundation for SKY VPN.
 
 - Kotlin Android application shell with a mobile-friendly vertically scrollable home screen so diagnostics and controls remain reachable on smaller phones.
 - Gateway availability panel clearly reports the Western Zambia / Kalabo test target as not configured; it does not offer fake server choices or claim a tunnel is connected. Airtel and MTN are planned for local field checks, followed by wider Zambia coverage testing.
+- Android can request the read-only `/api/gateways` registry using a build-time HTTPS API base URL. The URL is supplied with Gradle property `SKY_VPN_API_BASE_URL`; when omitted, the app clearly reports that the endpoint is not configured.
+- Registry health is informational only; it does not provision peers or establish a WireGuard tunnel.
 - Free, read-only network diagnostics that automatically identify mobile data, Wi-Fi, Ethernet, connectivity validation, and whether Android reports the active connection as metered.
 - No bundle balance, SIM subscription, or mobile-data plan details are requested or read.
 - A lightweight five-request HTTPS baseline test reports success rate and response-time range without downloading large test files or reading bundle balances. It is a Cloudflare endpoint check, not a VPN throughput measurement.
@@ -37,3 +39,6 @@ https://github.com/WireGuard/wireguard-android#embedding
 ## Not yet tested
 
 No APK has been built or run on a physical phone in this workspace. Before a field test in Kalabo, connect the authenticated config API to a provisioned gateway, build and install a debug APK, then test separately on Airtel and MTN. Do not advertise a live VPN until routing, DNS, IPv4/IPv6 leak protection, reconnect behavior, and gateway accounting have passed.
+
+## Configure the API address for an Android build
+Pass the deployed SKY VPN Pages base URL as a Gradle property named `SKY_VPN_API_BASE_URL` (HTTPS only). Do not put secrets in this property. If the property is omitted, the app remains safe and reports that the registry endpoint is not configured. The API domain must be confirmed from the actual Cloudflare Pages deployment before setting it.
