@@ -76,6 +76,22 @@ if [[ -f "${SCRIPT_DIR}/sky-vpn-usage-agent.py" && -f "${SCRIPT_DIR}/sky-vpn-usa
 else
   echo "Usage collector files not found beside bootstrap script; install them separately."
 fi
+
+# Install the signed sender but leave its timer disabled until real secrets,
+# gateway identity, and the deployed HTTPS endpoint are configured by an operator.
+if [[ -f "${SCRIPT_DIR}/sky-vpn-usage-sender.py" && -f "${SCRIPT_DIR}/sky-vpn-usage-sender.service" && -f "${SCRIPT_DIR}/sky-vpn-usage-sender.timer" ]]; then
+  install -o root -g root -m 700 "${SCRIPT_DIR}/sky-vpn-usage-sender.py" /usr/local/sbin/sky-vpn-usage-sender.py
+  install -o root -g root -m 644 "${SCRIPT_DIR}/sky-vpn-usage-sender.service" /etc/systemd/system/sky-vpn-usage-sender.service
+  install -o root -g root -m 644 "${SCRIPT_DIR}/sky-vpn-usage-sender.timer" /etc/systemd/system/sky-vpn-usage-sender.timer
+  install -d -o root -g root -m 700 /etc/sky-vpn
+  if [[ -f "${SCRIPT_DIR}/gateway.env.example" && ! -f /etc/sky-vpn/gateway.env ]]; then
+    install -o root -g root -m 600 "${SCRIPT_DIR}/gateway.env.example" /etc/sky-vpn/gateway.env.example
+  fi
+  systemctl daemon-reload
+  echo "Installed signed usage sender. Configure /etc/sky-vpn/gateway.env before enabling its timer."
+else
+  echo "Usage sender files not found beside bootstrap script; install them separately."
+fi
 echo
 echo "SKY VPN WireGuard interface is installed and started."
 echo "Public key: ${SERVER_PUBLIC_KEY}"
