@@ -64,3 +64,52 @@ The database ingestion routine expects event_id, device_id, sequence, cumulative
 ## Kalabo / nationwide field tests
 
 Do not select a gateway based only on a Lusaka test. Measure latency, packet loss, sustained throughput, reconnect behavior, DNS and IPv4/IPv6 leak protection from Kalabo using both Airtel and MTN before selecting a production gateway.
+
+
+## Stage 11: signed usage delivery
+
+The control-plane endpoint is `/api/gateway/usage`. It accepts one event at a time over HTTPS and authenticates the gateway with an HMAC-SHA256 signature over:
+
+```text
+unix_timestamp + newline + exact_request_body
+```
+
+Headers are `X-SKY-Gateway-ID`, `X-SKY-Timestamp`, and `X-SKY-Signature`. Requests older than five minutes are rejected. The endpoint checks the gateway identity and event shape, then calls the privileged Supabase RPC using a server-side service-role secret. The SQL routine also verifies that the device belongs to that gateway. The service-role key never belongs on the VPS or in GitHub.
+
+Configure these Cloudflare Pages secrets/environment variables in the production environment:
+- `SKY_GATEWAY_ID`: the UUID of the gateway row in `sky_vpn_gateways`.
+- `SKY_GATEWAY_HMAC_SECRET`: a unique random secret of at least 32 characters for this gateway.
+- `SUPABASE_URL`: HTTPS project URL.
+- `SUPABASE_SERVICE_ROLE_KEY`: server-side Supabase service-role key. Never expose it to browser code or Android.
+
+Configure `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` as secrets, not ordinary client-visible variables. Deploy the Pages Functions from the repository branch after applying the reviewed database migration.
+
+On the gateway, copy the example environment file and edit it locally:
+
+```bash
+sudo install -o root -g root -m 600 gateway.env.example /etc/sky-vpn/gateway.env
+sudo nano /etc/sky-vpn/gateway.env
+```
+
+Set:
+- `SKY_USAGE_INGEST_URL=https://YOUR_PAGES_DOMAIN/api/gateway/usage`
+- `SKY_GATEWAY_ID`: same gateway UUID as Cloudflare.
+- `SKY_GATEWAY_HMAC_SECRET`: same secret as Cloudflare.
+
+Then enable scheduled delivery:
+
+```bash
+sudo systemctl enable --now sky-vpn-usage-sender.timer
+sudo systemctl list-timers sky-vpn-usage-sender.timer
+sudo journalctl -u sky-vpn-usage-sender.service -n 50 --no-pager
+```
+
+The sender transmits queued events and removes an event from the local queue only after the endpoint confirms acceptance or an idempotent duplicate. Failed delivery leaves the event queued for retry. The sender timer is deliberately not enabled automatically by bootstrap; configure the real Cloudflare secrets and gateway values first.
+
+## Stage 11 security and deployment boundary
+
+The HMAC secret is shared by the one gateway and its Cloudflare endpoint. Use a different random secret per gateway and rotate it if the VPS is compromised. HMAC proves possession of the gateway secret; it does not replace host hardening, firewalling, monitoring, or TLS.
+
+The ingestion endpoint records usage and queues a revoke command in Supabase. It does not yet poll or execute that command on the gateway. Quota and expiry detection are therefore recorded, but a live peer is not automatically disconnected by Stage 11. A separate authenticated command-polling worker is still required.
+
+The endpoint depends on the Stage 9 SQL migration being applied, the Cloudflare Pages Function being deployed, and the four server-side environment variables being configured. None of those external deployment steps is completed merely by committing these files. Do not send real customer traffic until the full path is tested end-to-end.
